@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block auth_content %}
+<div style="min-height:100vh;background:linear-gradient(135deg,#1a237e 0%,#283593 50%,#0d47a1 100%);display:flex;align-items:center;justify-content:center;">
+    <div style="width:100%;max-width:420px;padding:20px;">
+        <div class="text-center mb-4">
+            <div style="width:70px;height:70px;background:rgba(255,255,255,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+                <i class="fas fa-shield-halved fa-2x text-white"></i>
+            </div>
+            <h3 class="text-white fw-bold mb-1">CrimeAnalytics AI</h3>
+            <p class="text-white-50 mb-0">Police Administration System</p>
+        </div>
+        <div class="card p-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}{% for category, message in messages %}
+            <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+            {% endfor %}{% endif %}{% endwith %}
+            <h5 class="fw-bold mb-3" style="color:#1a237e">Officer Login</h5>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-user text-muted"></i></span>
+                        <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold text-muted">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-lock text-muted"></i></span>
+                        <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="fas fa-right-to-bracket me-2"></i>Login to System
+                </button>
+            </form>
+            <hr class="my-3">
+            <div class="text-center">
+                <small class="text-muted">Demo Credentials</small>
+                <div class="mt-2 d-flex gap-2 justify-content-center flex-wrap">
+                    <span class="badge bg-dark">admin / admin123</span>
+                    <span class="badge bg-secondary">officer1 / officer123</span>
+                    <span class="badge bg-secondary">viewer / viewer123</span>
+                </div>
+            </div>
+        </div>
+        <p class="text-center text-white-50 mt-3 small">© 2024 AI-Powered Crime Analytics System</p>
+    </div>
+</div>
+{% endblock %}

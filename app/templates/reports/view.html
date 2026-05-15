@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block page_title %}Report Details{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center"
+                 style="background:linear-gradient(135deg,#1a237e,#283593);color:#fff;">
+                <div>
+                    <i class="fas fa-file-chart-column me-2"></i>
+                    <strong>{{ report.title }}</strong>
+                </div>
+                <span class="badge bg-light text-dark">{{ report.report_type|title }}</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-3 text-center">
+                        <div style="font-size:2rem;font-weight:700;color:#1a237e">{{ report.total_complaints }}</div>
+                        <div class="small text-muted">Total Complaints</div>
+                    </div>
+                    <div class="col-6 col-md-3 text-center">
+                        <div style="font-size:2rem;font-weight:700;color:#2e7d32">{{ report.resolved_count }}</div>
+                        <div class="small text-muted">Resolved</div>
+                    </div>
+                    <div class="col-6 col-md-3 text-center">
+                        <div style="font-size:2rem;font-weight:700;color:#f57c00">{{ report.pending_count }}</div>
+                        <div class="small text-muted">Pending</div>
+                    </div>
+                    <div class="col-6 col-md-3 text-center">
+                        <div style="font-size:2rem;font-weight:700;color:#e53935">{{ report.high_priority_count }}</div>
+                        <div class="small text-muted">High Priority</div>
+                    </div>
+                </div>
+                <hr>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <span class="small text-muted">Period:</span>
+                        <strong class="ms-2">{{ report.date_from.strftime('%d %b %Y') if report.date_from else 'N/A' }}
+                        → {{ report.date_to.strftime('%d %b %Y') if report.date_to else 'N/A' }}</strong>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <span class="small text-muted">Generated:</span>
+                        <strong class="ms-2">{{ report.generated_at.strftime('%d %b %Y, %I:%M %p') }}</strong>
+                    </div>
+                </div>
+                {% if report.total_complaints > 0 %}
+                <div class="p-3 rounded" style="background:#f8f9fa">
+                    <div class="small fw-semibold text-muted mb-2">Resolution Rate</div>
+                    {% set rate = ((report.resolved_count / report.total_complaints) * 100)|round(1) %}
+                    <div class="progress mb-1" style="height:12px;border-radius:6px">
+                        <div class="progress-bar bg-success" style="width:{{ rate }}%"></div>
+                    </div>
+                    <small class="text-muted">{{ rate }}% complaints resolved in this period</small>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer py-3 px-4 d-flex gap-2">
+                <a href="{{ url_for('reports.index') }}" class="btn btn-light">← Back to Reports</a>
+                <button onclick="window.print()" class="btn btn-outline-primary ms-auto">
+                    <i class="fas fa-print me-2"></i>Print Report
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

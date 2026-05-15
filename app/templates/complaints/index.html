@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}All Complaints{% endblock %}
+{% block page_title %}Complaints Management{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body py-3 px-4">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="Search FIR, name, text..." value="{{ search }}">
+            </div>
+            <div class="col-md-2">
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if filter_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    <option value="Pending" {% if filter_status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="Under Investigation" {% if filter_status == 'Under Investigation' %}selected{% endif %}>Under Investigation</option>
+                    <option value="Resolved" {% if filter_status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                    <option value="Closed" {% if filter_status == 'Closed' %}selected{% endif %}>Closed</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="priority" class="form-select">
+                    <option value="">All Priority</option>
+                    <option value="High" {% if filter_priority == 'High' %}selected{% endif %}>High</option>
+                    <option value="Medium" {% if filter_priority == 'Medium' %}selected{% endif %}>Medium</option>
+                    <option value="Low" {% if filter_priority == 'Low' %}selected{% endif %}>Low</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill"><i class="fas fa-search me-1"></i>Filter</button>
+                <a href="{{ url_for('complaints.index') }}" class="btn btn-light"><i class="fas fa-xmark"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center py-3 px-4">
+        <span><i class="fas fa-file-lines me-2"></i>Complaints ({{ complaints.total }} total)</span>
+        <a href="{{ url_for('complaints.new') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-1"></i>File New Complaint
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="px-4">FIR No.</th>
+                    <th>Complainant</th>
+                    <th>Complaint Summary</th>
+                    <th>Category (AI)</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Date Filed</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in complaints.items %}
+                <tr>
+                    <td class="px-4"><span class="fir-badge">{{ c.fir_number }}</span></td>
+                    <td>
+                        <div class="fw-semibold" style="font-size:0.9rem">{{ c.complainant_name }}</div>
+                        <div class="text-muted" style="font-size:0.78rem">{{ c.complainant_phone or '' }}</div>
+                    </td>
+                    <td style="max-width:200px">
+                        <span style="font-size:0.85rem">{{ c.complaint_text[:80] }}{% if c.complaint_text|length > 80 %}...{% endif %}</span>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border" style="font-size:0.78rem">{{ c.category or 'N/A' }}</span>
+                        {% if c.confidence_score %}
+                        <div class="text-muted" style="font-size:0.72rem">{{ (c.confidence_score)|round(1) }}% conf.</div>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-{{ c.priority|lower }}">{{ c.priority }}</span></td>
+                    <td>
+                        {% set sc = c.status|replace(' ','') %}
+                        <span class="badge badge-{{ 'investigation' if 'Investigation' in c.status else sc|lower }}">{{ c.status }}</span>
+                    </td>
+                    <td class="text-muted small">{{ c.filed_date.strftime('%d %b %Y') if c.filed_date }}</td>
+                    <td>
+                        <a href="{{ url_for('complaints.view', id=c.id) }}" class="btn btn-sm btn-outline-primary me-1">View</a>
+                        {% if current_user.role in ['admin','officer'] %}
+                        <a href="{{ url_for('complaints.edit', id=c.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-5">
+                    <i class="fas fa-search fa-2x mb-2 d-block"></i>No complaints found
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if complaints.pages > 1 %}
+    <div class="card-footer d-flex justify-content-center py-3">
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                {% if complaints.has_prev %}
+                <li class="page-item"><a class="page-link" href="?page={{ complaints.prev_num }}&search={{ search }}&category={{ filter_category }}&status={{ filter_status }}&priority={{ filter_priority }}">«</a></li>
+                {% endif %}
+                {% for p in complaints.iter_pages() %}
+                {% if p %}
+                <li class="page-item {% if p == complaints.page %}active{% endif %}">
+                    <a class="page-link" href="?page={{ p }}&search={{ search }}&category={{ filter_category }}&status={{ filter_status }}&priority={{ filter_priority }}">{{ p }}</a>
+                </li>
+                {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                {% endfor %}
+                {% if complaints.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ complaints.next_num }}&search={{ search }}&category={{ filter_category }}&status={{ filter_status }}&priority={{ filter_priority }}">»</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

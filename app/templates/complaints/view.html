@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}{{ complaint.fir_number }} - Complaint{% endblock %}
+{% block page_title %}Complaint Details{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center py-3 px-4">
+                <span><i class="fas fa-file-lines me-2"></i>FIR: <strong>{{ complaint.fir_number }}</strong></span>
+                <div>
+                    {% set sc = complaint.status|replace(' ','') %}
+                    <span class="badge badge-{{ 'investigation' if 'Investigation' in complaint.status else sc|lower }} me-2" style="font-size:0.85rem">{{ complaint.status }}</span>
+                    <span class="badge badge-{{ complaint.priority|lower }}" style="font-size:0.85rem">{{ complaint.priority }} Priority</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="small text-muted">Complainant Name</div>
+                        <div class="fw-semibold">{{ complaint.complainant_name }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted">Phone</div>
+                        <div>{{ complaint.complainant_phone or 'N/A' }}</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="small text-muted">Address</div>
+                        <div>{{ complaint.complainant_address or 'N/A' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted">Incident Location</div>
+                        <div>{{ complaint.location or 'N/A' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted">Incident Date</div>
+                        <div>{{ complaint.incident_date.strftime('%d %B %Y') if complaint.incident_date else 'N/A' }}</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="small text-muted mb-2">Complaint Description</div>
+                    <div class="p-3 rounded" style="background:#f8f9fa;font-size:0.95rem;line-height:1.7">
+                        {{ complaint.complaint_text }}
+                    </div>
+                </div>
+                {% if complaint.notes %}
+                <div>
+                    <div class="small text-muted mb-2">Officer Notes</div>
+                    <div class="p-3 rounded" style="background:#fff8e1;font-size:0.9rem">{{ complaint.notes }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header py-3 px-4" style="background:linear-gradient(135deg,#1a237e,#283593);color:#fff;">
+                <i class="fas fa-robot me-2"></i>AI Classification
+            </div>
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <div class="small text-muted">Predicted Category</div>
+                    <div class="fw-bold" style="font-size:1.1rem;color:#1a237e">{{ complaint.predicted_category or complaint.category or 'N/A' }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="small text-muted mb-1">Confidence Score</div>
+                    <div class="progress mb-1" style="height:8px">
+                        <div class="progress-bar" style="width:{{ complaint.confidence_score or 0 }}%;background:#1a237e"></div>
+                    </div>
+                    <small class="text-muted">{{ complaint.confidence_score or 0 }}%</small>
+                </div>
+                <div>
+                    <div class="small text-muted">Final Category (Officer Verified)</div>
+                    <span class="badge bg-primary">{{ complaint.category or 'Not Set' }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-body p-4">
+                <div class="small text-muted mb-3 fw-semibold">Case Timeline</div>
+                <div class="d-flex flex-column gap-2" style="font-size:0.85rem">
+                    <div><i class="fas fa-circle-dot me-2 text-primary"></i><strong>Filed:</strong> {{ complaint.filed_date.strftime('%d %b %Y, %I:%M %p') if complaint.filed_date else 'N/A' }}</div>
+                    {% if complaint.resolved_date %}
+                    <div><i class="fas fa-circle-check me-2 text-success"></i><strong>Resolved:</strong> {{ complaint.resolved_date.strftime('%d %b %Y') }}</div>
+                    {% endif %}
+                    <div class="text-muted"><i class="fas fa-user-tie me-2"></i>Officer ID: {{ complaint.officer_id or 'Unassigned' }}</div>
+                </div>
+            </div>
+        </div>
+        {% if current_user.role in ['admin','officer'] %}
+        <a href="{{ url_for('complaints.edit', id=complaint.id) }}" class="btn btn-primary w-100 mb-2">
+            <i class="fas fa-pen me-2"></i>Update Complaint
+        </a>
+        {% endif %}
+        <a href="{{ url_for('complaints.index') }}" class="btn btn-light w-100">← Back to List</a>
+    </div>
+</div>
+{% endblock %}

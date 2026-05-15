@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header py-3 px-4"><i class="fas fa-file-circle-plus me-2"></i>Generate New Report</div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('reports.generate') }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Report Type</label>
+                        <select name="report_type" class="form-select">
+                            <option value="daily">Daily Report (Today)</option>
+                            <option value="weekly">Weekly Report (Last 7 Days)</option>
+                            <option value="monthly">Monthly Report (This Month)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-magic me-2"></i>Generate Report
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header py-3 px-4"><i class="fas fa-clock-rotate-left me-2"></i>Generated Reports</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="px-4">Report Title</th>
+                            <th>Type</th>
+                            <th>Total</th>
+                            <th>Resolved</th>
+                            <th>Generated</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in reports %}
+                        <tr>
+                            <td class="px-4 fw-semibold" style="font-size:0.9rem">{{ r.title }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ r.report_type|title }}</span></td>
+                            <td>{{ r.total_complaints }}</td>
+                            <td><span class="text-success fw-semibold">{{ r.resolved_count }}</span></td>
+                            <td class="text-muted small">{{ r.generated_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                            <td><a href="{{ url_for('reports.view', id=r.id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-5">
+                            <i class="fas fa-file-circle-xmark fa-2x d-block mb-2"></i>No reports generated yet
+                        </td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Crime Analytics{% endblock %}
+{% block page_title %}Crime Analytics Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body py-3 px-4 d-flex gap-2 align-items-center">
+                <span class="small fw-semibold text-muted me-2">Time Range:</span>
+                {% for label, val in [('Last 30 Days','30'),('Last 90 Days','90'),('Last 6 Months','180'),('Last Year','365')] %}
+                <button class="btn btn-sm btn-outline-primary time-filter {% if loop.index == 2 %}active{% endif %}" data-days="{{ val }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-3 px-4"><i class="fas fa-chart-bar me-2"></i>Crime Category Distribution</div>
+            <div class="card-body p-4"><canvas id="categoryBar" height="160"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header py-3 px-4"><i class="fas fa-chart-line me-2"></i>Monthly Trend (12 Months)</div>
+            <div class="card-body p-4"><canvas id="trendLine" height="160"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header py-3 px-4"><i class="fas fa-chart-pie me-2"></i>Priority Breakdown</div>
+            <div class="card-body p-4"><canvas id="priorityDoughnut"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header py-3 px-4"><i class="fas fa-circle-half-stroke me-2"></i>Case Status</div>
+            <div class="card-body p-4"><canvas id="statusPie"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header py-3 px-4"><i class="fas fa-map-pin me-2"></i>Top Locations by Crime</div>
+            <div class="card-body p-4" id="locationList">
+                <div class="text-center py-4"><div class="spinner-border text-primary spinner-border-sm"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let catChart, trendChart, priorityChart, statusChart;
+let currentDays = 90;
+
+const colors = ['#1a237e','#e53935','#f57c00','#2e7d32','#6a1b9a',
+                 '#00838f','#558b2f','#4527a0','#c62828','#283593'];
+
+async function fetchAndRender(days) {
+    currentDays = days;
+    // Categories
+    const catRes = await fetch(`/analytics/api/crime-trends?days=${days}`);
+    const catData = await catRes.json();
+    const catLabels = catData.map(d => d.category);
+    const catCounts = catData.map(d => d.count);
+
+    if (catChart) catChart.destroy();
+    catChart = new Chart(document.getElementById('categoryBar'), {
+        type: 'bar',
+        data: { labels: catLabels,
+            datasets: [{ label: 'Complaints', data: catCounts,
+                backgroundColor: colors.slice(0, catLabels.length), borderRadius: 6 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } },
+                      x: { grid: { display: false }, ticks: { font: { size: 10 } } } } }
+    });
+
+    // Location heatmap
+    const locRes = await fetch('/analytics/api/location-heatmap');
+    const locData = await locRes.json();
+    const maxCount = Math.max(...locData.map(d => d.count), 1);
+    document.getElementById('locationList').innerHTML = locData.map((d, i) => `
+        <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="fw-semibold">${d.location || 'Unknown'}</span>
+                <span class="text-muted">${d.count} cases</span>
+            </div>
+            <div class="progress" style="height:6px">
+                <div class="progress-bar" style="width:${(d.count/maxCount)*100}%;background:${colors[i % colors.length]}"></div>
+            </div>
+        </div>
+    `).join('') || '<p class="text-muted small text-center">No location data</p>';
+}
+
+async function fetchStaticCharts() {
+    // Monthly trend
+    const trendRes = await fetch('/analytics/api/monthly-trend');
+    const trendData = await trendRes.json();
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(document.getElementById('trendLine'), {
+        type: 'line',
+        data: { labels: trendData.map(d => d.month),
+            datasets: [{ label: 'Complaints', data: trendData.map(d => d.count),
+                borderColor: '#1a237e', backgroundColor: 'rgba(26,35,126,0.08)',
+                tension: 0.4, fill: true, pointRadius: 4 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true }, x: { grid: { display: false },
+                ticks: { font: { size: 10 }, maxTicksLimit: 6 } } } }
+    });
+
+    // Priority
+    const priRes = await fetch('/analytics/api/priority-breakdown');
+    const priData = await priRes.json();
+    if (priorityChart) priorityChart.destroy();
+    priorityChart = new Chart(document.getElementById('priorityDoughnut'), {
+        type: 'doughnut',
+        data: { labels: priData.map(d => d.priority),
+            datasets: [{ data: priData.map(d => d.count),
+                backgroundColor: ['#e53935','#f57c00','#2e7d32'], borderWidth: 3, borderColor: '#fff' }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Status
+    const stRes = await fetch('/analytics/api/status-breakdown');
+    const stData = await stRes.json();
+    if (statusChart) statusChart.destroy();
+    statusChart = new Chart(document.getElementById('statusPie'), {
+        type: 'pie',
+        data: { labels: stData.map(d => d.status),
+            datasets: [{ data: stData.map(d => d.count),
+                backgroundColor: ['#f57c00','#1565c0','#2e7d32','#6a1b9a'], borderWidth: 3, borderColor: '#fff' }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+document.querySelectorAll('.time-filter').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.time-filter').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        fetchAndRender(parseInt(this.dataset.days));
+    });
+});
+
+fetchAndRender(90);
+fetchStaticCharts();
+</script>
+{% endblock %}
